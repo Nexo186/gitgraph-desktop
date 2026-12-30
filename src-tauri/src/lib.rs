@@ -167,7 +167,7 @@ fn diff_file(repo: String, path: String, staged: bool) -> Result<String, String>
             let text = String::from_utf8_lossy(&bytes);
             let n = text.lines().count();
             let mut s = format!(
-                "diff --git a/{path} b/{path}\n--- /dev/null\n+++ b/{path}\n@@ -0,0 +1,{n} @@\n"
+                "diff --git a/{path} b/{path}\nnew file mode 100644\n--- /dev/null\n+++ b/{path}\n@@ -0,0 +1,{n} @@\n"
             );
             for line in text.lines() {
                 s.push('+');

@@ -50,7 +50,8 @@ table.diff td.old.add, table.diff td.new.del { background: transparent; }
 tr.add td.txt.new { background: var(--add); color: var(--add-t); }
 tr.del td.txt.old { background: var(--del); color: var(--del-t); }
 tr.hunk td { background: #1d2b3a; color: var(--accent); }
-tr.hunk td button { float: right; font-size: 11px; padding: 1px 7px; }
+tr.hunk td button { float: right; font-size: 11px; padding: 1px 7px; margin-left: 6px; }
+.line-check { width: auto; margin: 0 4px 0 0; vertical-align: middle; cursor: pointer; }
 #emptyState { padding: 48px; text-align: center; color: var(--muted); }
 #emptyState h1 { color: var(--text); font-weight: 600; }
 #toast { position: fixed; bottom: 16px; right: 16px; background: #4a1f24; border: 1px solid #a33; padding: 10px 14px; border-radius: 8px; max-width: 480px; }
