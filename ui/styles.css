@@ -1,0 +1,56 @@
+:root {
+  --bg: #14161a; --panel: #1b1e24; --panel2: #22262f; --line: #303644;
+  --text: #e6e9ef; --muted: #9aa3b2; --accent: #6cb6ff; --add: #1e3a24; --del: #3d1f26;
+  --add-t: #7ee2a0; --del-t: #ff9aa8;
+}
+* { box-sizing: border-box; }
+body { margin: 0; font: 13px/1.45 "Segoe UI", system-ui, sans-serif; background: var(--bg); color: var(--text); }
+.hidden { display: none !important; }
+header { display: flex; gap: 12px; align-items: center; padding: 10px 14px; background: var(--panel); border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.brand { font-weight: 700; font-size: 16px; }
+.brand span { font-weight: 400; font-size: 11px; color: var(--muted); }
+input, textarea { background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; }
+button { background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 5px 10px; cursor: pointer; }
+button:hover { border-color: var(--accent); }
+#recents button { margin-right: 6px; font-size: 12px; }
+#repoBar { display: flex; gap: 10px; align-items: center; padding: 6px 14px; background: var(--panel2); border-bottom: 1px solid var(--line); }
+#repoBar .pill { background: #12324f; border-radius: 10px; padding: 1px 8px; color: var(--accent); }
+#repoBar button { margin-left: auto; }
+main { display: grid; grid-template-columns: minmax(380px, 42%) 1fr; height: calc(100vh - 96px); }
+section { overflow: auto; }
+#graphPane { border-right: 1px solid var(--line); }
+#workPane { display: grid; grid-template-rows: minmax(180px, 38%) 1fr; }
+#changesPane { border-bottom: 1px solid var(--line); overflow: auto; padding-bottom: 8px; }
+h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 10px 14px 6px; }
+#graphWrap { position: relative; }
+#graphSvg { position: absolute; left: 0; top: 0; pointer-events: none; }
+#commitList { position: relative; }
+.commit { display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 10px 0 4px; white-space: nowrap; overflow: hidden; cursor: default; }
+.commit:hover { background: var(--panel2); }
+.commit .subject { overflow: hidden; text-overflow: ellipsis; }
+.commit .meta { color: var(--muted); font-size: 11px; }
+.ref { border-radius: 9px; padding: 0 7px; font-size: 11px; background: #274b26; color: #b9f0ba; }
+.ref.head { background: #12324f; color: var(--accent); }
+.ref.tag { background: #4a3a10; color: #ffd97a; }
+#fileList { list-style: none; margin: 0; padding: 0; }
+#fileList li { display: flex; gap: 8px; align-items: center; padding: 4px 14px; cursor: pointer; }
+#fileList li:hover, #fileList li.sel { background: var(--panel2); }
+#fileList .code { font-family: Consolas, monospace; font-size: 11px; width: 52px; color: var(--muted); }
+#fileList .actions { margin-left: auto; }
+#commitBox { padding: 8px 14px; }
+#commitBox textarea { width: 100%; }
+#commitOut { color: var(--muted); font-size: 12px; white-space: pre-wrap; margin-top: 6px; }
+#diffPane { display: flex; flex-direction: column; overflow: hidden; }
+#diffHead { display: flex; gap: 10px; align-items: center; padding: 8px 14px; border-bottom: 1px solid var(--line); background: var(--panel); }
+#diffBody { overflow: auto; font-family: Consolas, "Cascadia Mono", monospace; font-size: 12px; }
+table.diff { border-collapse: collapse; width: 100%; }
+table.diff td { padding: 0 6px; white-space: pre; vertical-align: top; }
+table.diff td.ln { width: 38px; text-align: right; color: var(--muted); background: var(--panel); user-select: none; }
+table.diff td.old.add, table.diff td.new.del { background: transparent; }
+tr.add td.txt.new { background: var(--add); color: var(--add-t); }
+tr.del td.txt.old { background: var(--del); color: var(--del-t); }
+tr.hunk td { background: #1d2b3a; color: var(--accent); }
+tr.hunk td button { float: right; font-size: 11px; padding: 1px 7px; }
+#emptyState { padding: 48px; text-align: center; color: var(--muted); }
+#emptyState h1 { color: var(--text); font-weight: 600; }
+#toast { position: fixed; bottom: 16px; right: 16px; background: #4a1f24; border: 1px solid #a33; padding: 10px 14px; border-radius: 8px; max-width: 480px; }

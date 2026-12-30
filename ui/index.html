@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>GitGraph — Git-first client</title>
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+<header>
+  <div class="brand">GitGraph <span>no account · no cloud</span></div>
+  <form id="openForm">
+    <input id="repoPath" placeholder="Path to a repository, e.g. D:\develop\my-project" size="52" />
+    <button type="submit">Open repo</button>
+  </form>
+  <div id="recents"></div>
+</header>
+
+<div id="repoBar" class="hidden">
+  <span id="repoName"></span><span id="repoBranch" class="pill"></span><span id="repoHead"></span>
+  <span id="repoRemotes"></span>
+  <button id="refreshBtn" title="Refresh">↻ Refresh</button>
+</div>
+
+<main id="workspace" class="hidden">
+  <section id="graphPane">
+    <h2>History</h2>
+    <div id="graphWrap"><svg id="graphSvg"></svg><div id="commitList"></div></div>
+  </section>
+
+  <section id="workPane">
+    <div id="changesPane">
+      <h2>Changes</h2>
+      <ul id="fileList"></ul>
+      <div id="commitBox">
+        <textarea id="commitMsg" rows="3" placeholder="Commit message (first line = subject)"></textarea>
+        <button id="commitBtn">Commit staged</button>
+        <div id="commitOut"></div>
+      </div>
+    </div>
+    <div id="diffPane">
+      <div id="diffHead"><span id="diffTitle">Select a file</span><span id="diffActions"></span></div>
+      <div id="diffBody"></div>
+    </div>
+  </section>
+</main>
+
+<div id="emptyState">
+  <h1>Open a local repository to begin.</h1>
+  <p>Works with any Git remote — GitHub, GitLab, Codeberg, self-hosted, or none at all.
+     Everything runs through your local <code>git</code> CLI.</p>
+  <p id="fallbackNote" class="hidden">⚠ Tauri bridge not found — open this UI inside the GitGraph desktop app
+     (a plain browser preview cannot run Git commands).</p>
+</div>
+
+<div id="toast" class="hidden"></div>
+<script src="app.js"></script>
+</body>
+</html>
