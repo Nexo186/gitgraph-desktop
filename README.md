@@ -12,12 +12,13 @@ no accounts, no subscriptions, no cloud dependency. Works with any Git remote
 - Custom SVG commit graph: lanes, merges, branches, tags and HEAD decorations
 - Working-tree status with per-file stage/unstage
 - Side-by-side diff viewer (staged and working-tree views, untracked files included)
-- Stage/unstage individual **hunks**
+- Stage/unstage individual **hunks** and **lines** (tick lines in the diff, then
+  “Stage selected lines” — works for tracked and untracked files)
 - Commit from the UI
 
 ## Roadmap
 
-Line-level staging · branch checkout/creation · interactive rebase ·
+Branch checkout/creation · interactive rebase ·
 cherry-pick & revert · stash management · conflict resolution ·
 integrated terminal · SQLite app metadata · native folder picker
 

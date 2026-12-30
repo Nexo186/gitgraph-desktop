@@ -53,7 +53,9 @@ function layoutCommits(commits) {
 function parseDiff(text) {
   const preamble = [], hunks = [];
   let cur = null;
-  for (const line of text.split("\n")) {
+  const raw = text.split("\n");
+  if (raw.length && raw[raw.length - 1] === "") raw.pop(); // split artifact, not a diff line
+  for (const line of raw) {
     if (line.startsWith("@@")) {
       cur = { header: line, lines: [] };
       hunks.push(cur);
@@ -71,8 +73,39 @@ function hunkPatch(parsed, hunk) {
   return [...parsed.preamble, hunk.header, ...hunk.lines].join("\n") + "\n";
 }
 
+/**
+ * Build a patch staging only the selected +/- lines of a hunk (indices into
+ * hunk.lines). Unselected deletions become context, unselected additions are
+ * dropped, and the header counts/starts are recomputed for the index side.
+ */
+function selectedLinesPatch(parsed, hunk, selected) {
+  const m = hunk.header.match(/@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@(.*)/);
+  const oldStart = m ? +m[1] : 1;
+  const out = [];
+  let oldCount = 0, newCount = 0, prevEmitted = false;
+  hunk.lines.forEach((line, i) => {
+    if (line.startsWith("\\")) { // "\ No newline at end of file" marker
+      if (prevEmitted) out.push(line);
+      return;
+    }
+    if (line.startsWith("-")) {
+      oldCount++;
+      if (selected.has(i)) { out.push(line); prevEmitted = true; }
+      else { out.push(" " + line.slice(1)); newCount++; prevEmitted = true; }
+    } else if (line.startsWith("+")) {
+      if (selected.has(i)) { out.push(line); newCount++; prevEmitted = true; }
+      else prevEmitted = false;
+    } else { // context (blank context lines arrive as "" or " ")
+      out.push(line ? line : " "); oldCount++; newCount++; prevEmitted = true;
+    }
+  });
+  const newStart = newCount === 0 ? Math.max(oldStart - 1, 0) : oldStart === 0 ? 1 : oldStart;
+  const header = `@@ -${oldStart},${oldCount} +${newStart},${newCount} @@${m ? m[5] : ""}`;
+  return [...parsed.preamble, header, ...out].join("\n") + "\n";
+}
+
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { layoutCommits, parseDiff, hunkPatch };
+  module.exports = { layoutCommits, parseDiff, hunkPatch, selectedLinesPatch };
 }
 
 /* ---------------- Tauri wiring (skipped under node) ---------------- */
@@ -80,7 +113,7 @@ if (typeof window !== "undefined") {
   const invoke = window.__TAURI__?.core?.invoke;
   const $ = (id) => document.getElementById(id);
   let repo = null, entries = [], selected = null; // selected: {path, staged}
-  let currentPatches = [];
+  let currentPatches = [], currentParsed = null;
 
   if (!invoke) $("fallbackNote").classList.remove("hidden");
 
@@ -200,12 +233,17 @@ if (typeof window !== "undefined") {
       $("diffActions").innerHTML = ""; return;
     }
     currentPatches = parsed.hunks.map((h) => hunkPatch(parsed, h));
+    currentParsed = parsed;
+    const check = (hi, idx) =>
+      `<input type="checkbox" class="line-check" data-hunk="${hi}" data-line="${idx}" title="Select line for staging" />`;
     let html = `<table class="diff">`;
     for (const [hi, hunk] of parsed.hunks.entries()) {
       const m = hunk.header.match(/-(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))?/);
       let oldLn = m ? +m[1] : 0, newLn = m ? +m[3] : 0;
-      const btnText = staged ? "Unstage hunk" : "Stage hunk";
-      html += `<tr class="hunk"><td colspan="4">${esc(hunk.header)}<button data-hunk="${hi}">${btnText}</button></td></tr>`;
+      const stageWord = staged ? "Unstage" : "Stage";
+      html += `<tr class="hunk"><td colspan="4">${esc(hunk.header)}` +
+        `<button data-hunk-lines="${hi}">${stageWord} selected lines</button>` +
+        `<button data-hunk="${hi}">${stageWord} hunk</button></td></tr>`;
       for (let i = 0; i < hunk.lines.length;) {
         const ln = hunk.lines[i];
         if (ln.startsWith("\\")) { i++; continue; }
@@ -213,14 +251,14 @@ if (typeof window !== "undefined") {
           html += row("ctx", oldLn++, ln.slice(1), newLn++, ln.slice(1)); i++;
         } else if (ln.startsWith("-") || ln.startsWith("+")) {
           const dels = [], adds = [];
-          while (i < hunk.lines.length && hunk.lines[i].startsWith("-")) dels.push(hunk.lines[i++].slice(1));
-          while (i < hunk.lines.length && hunk.lines[i].startsWith("+")) adds.push(hunk.lines[i++].slice(1));
+          while (i < hunk.lines.length && hunk.lines[i].startsWith("-")) dels.push({ t: hunk.lines[i].slice(1), idx: i++ });
+          while (i < hunk.lines.length && hunk.lines[i].startsWith("+")) adds.push({ t: hunk.lines[i].slice(1), idx: i++ });
           const n = Math.max(dels.length, adds.length);
           for (let k = 0; k < n; k++) {
             const d = dels[k], a = adds[k];
-            html += `<tr class="${d !== undefined && a !== undefined ? "both" : d !== undefined ? "del" : "add"}">` +
-              `<td class="ln">${d !== undefined ? oldLn++ : ""}</td><td class="txt old ${d !== undefined ? "del" : ""}">${esc(d ?? "")}</td>` +
-              `<td class="ln">${a !== undefined ? newLn++ : ""}</td><td class="txt new ${a !== undefined ? "add" : ""}">${esc(a ?? "")}</td></tr>`;
+            html += `<tr class="${d && a ? "both" : d ? "del" : "add"}">` +
+              `<td class="ln">${d ? check(hi, d.idx) + oldLn++ : ""}</td><td class="txt old ${d ? "del" : ""}">${esc(d?.t ?? "")}</td>` +
+              `<td class="ln">${a ? check(hi, a.idx) + newLn++ : ""}</td><td class="txt new ${a ? "add" : ""}">${esc(a?.t ?? "")}</td></tr>`;
           }
         } else i++;
       }
@@ -228,8 +266,17 @@ if (typeof window !== "undefined") {
     html += "</table>";
     $("diffBody").innerHTML = html;
     $("diffActions").innerHTML = "";
-    document.querySelectorAll("tr.hunk button").forEach((b) => b.onclick = async () => {
+    document.querySelectorAll("tr.hunk button[data-hunk]").forEach((b) => b.onclick = async () => {
       await call("apply_patch", { repo, patch: currentPatches[+b.dataset.hunk], reverse: staged });
+      refresh();
+    });
+    document.querySelectorAll("tr.hunk button[data-hunk-lines]").forEach((b) => b.onclick = async () => {
+      const hi = +b.dataset.hunkLines;
+      const selected = new Set([...document.querySelectorAll(`.line-check[data-hunk="${hi}"]:checked`)]
+        .map((c) => +c.dataset.line));
+      if (!selected.size) { toast("Select at least one +/- line first (checkboxes next to line numbers)."); return; }
+      const patch = selectedLinesPatch(currentParsed, currentParsed.hunks[hi], selected);
+      await call("apply_patch", { repo, patch, reverse: staged });
       refresh();
     });
   }
